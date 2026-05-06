@@ -1,0 +1,28 @@
+# Compiled files
+target/
+*.class
+*.log
+
+# IDE files
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+
+# Sensitive configuration
+application.properties
+*.properties
+.env
+secrets.yml
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Build files
+build/
+dist/
+node_modules/

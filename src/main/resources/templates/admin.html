@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Administration | Sushislamer</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --ag-red: #e63946;
+            --ag-dark: #0a0a0a;
+            --ag-card: #111111;
+            --ag-border: #2a2a2a;
+            --ag-text: #e0e0e0;
+            --ag-muted: #888;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--ag-dark);
+            color: var(--ag-text);
+            min-height: 100vh;
+            margin: 0;
+        }
+        /* Sidebar */
+        .sidebar {
+            position: fixed; top: 0; left: 0;
+            width: 250px; height: 100vh;
+            background: var(--ag-card);
+            border-right: 1px solid var(--ag-border);
+            display: flex; flex-direction: column;
+            padding: 0; z-index: 100;
+        }
+        .sidebar-logo {
+            padding: 24px 20px;
+            border-bottom: 1px solid var(--ag-border);
+        }
+        .sidebar-logo h5 {
+            margin: 0; color: var(--ag-red);
+            font-weight: 700; font-size: 1.1rem;
+        }
+        .sidebar-logo small { color: var(--ag-muted); font-size: 0.75rem; }
+        .sidebar-nav { flex: 1; padding: 16px 0; }
+        .nav-link-admin {
+            display: flex; align-items: center; gap: 12px;
+            padding: 12px 20px; color: var(--ag-muted);
+            text-decoration: none; font-size: 0.9rem;
+            border-left: 3px solid transparent;
+            transition: all 0.2s;
+        }
+        .nav-link-admin:hover, .nav-link-admin.active {
+            color: #fff; background: rgba(230,57,70,0.1);
+            border-left-color: var(--ag-red);
+        }
+        .nav-link-admin i { font-size: 1.1rem; }
+        .sidebar-footer {
+            padding: 16px 20px;
+            border-top: 1px solid var(--ag-border);
+        }
+        .sidebar-footer a {
+            display: flex; align-items: center; gap: 10px;
+            color: var(--ag-muted); text-decoration: none;
+            font-size: 0.85rem; transition: color 0.2s;
+        }
+        .sidebar-footer a:hover { color: var(--ag-red); }
+
+        /* Main content */
+        .main-content {
+            margin-left: 250px;
+            padding: 30px;
+            min-height: 100vh;
+        }
+        .page-header {
+            display: flex; align-items: center;
+            justify-content: space-between;
+            margin-bottom: 28px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--ag-border);
+        }
+        .page-header h1 {
+            font-size: 1.5rem; font-weight: 600; margin: 0;
+        }
+
+        /* Stats cards */
+        .stat-card {
+            background: var(--ag-card);
+            border: 1px solid var(--ag-border);
+            border-radius: 12px;
+            padding: 20px 24px;
+        }
+        .stat-card .stat-icon {
+            width: 44px; height: 44px; border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.3rem; margin-bottom: 12px;
+        }
+        .stat-card .stat-value { font-size: 1.8rem; font-weight: 700; }
+        .stat-card .stat-label { color: var(--ag-muted); font-size: 0.85rem; }
+
+        /* Sections */
+        .section { margin-bottom: 40px; }
+        .section-title {
+            font-size: 1.1rem; font-weight: 600;
+            margin-bottom: 16px; display: flex;
+            align-items: center; gap: 10px;
+        }
+        .ag-card {
+            background: var(--ag-card);
+            border: 1px solid var(--ag-border);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        .ag-table { width: 100%; border-collapse: collapse; }
+        .ag-table thead th {
+            background: rgba(255,255,255,0.03);
+            padding: 12px 16px;
+            text-align: left; font-size: 0.8rem;
+            font-weight: 600; color: var(--ag-muted);
+            text-transform: uppercase; letter-spacing: 0.5px;
+            border-bottom: 1px solid var(--ag-border);
+        }
+        .ag-table tbody td {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--ag-border);
+            font-size: 0.9rem; vertical-align: middle;
+        }
+        .ag-table tbody tr:last-child td { border-bottom: none; }
+        .ag-table tbody tr:hover { background: rgba(255,255,255,0.02); }
+
+        /* Badges */
+        .badge-status {
+            padding: 4px 10px; border-radius: 20px;
+            font-size: 0.75rem; font-weight: 600;
+        }
+        .badge-attente  { background: rgba(255,193,7,0.15); color: #ffc107; }
+        .badge-prep     { background: rgba(13,202,240,0.15); color: #0dcaf0; }
+        .badge-livree   { background: rgba(25,135,84,0.15); color: #198754; }
+        .badge-annulee  { background: rgba(220,53,69,0.15); color: #dc3545; }
+        .badge-admin    { background: rgba(230,57,70,0.15); color: var(--ag-red); }
+        .badge-user     { background: rgba(13,110,253,0.15); color: #6ea8fe; }
+        .badge-stock-ok { background: rgba(25,135,84,0.15); color: #198754; }
+        .badge-stock-low{ background: rgba(220,53,69,0.15); color: #dc3545; }
+
+        /* Buttons */
+        .btn-ag {
+            background: var(--ag-red); color: #fff; border: none;
+            padding: 7px 14px; border-radius: 8px; font-size: 0.85rem;
+            cursor: pointer; transition: opacity 0.2s;
+        }
+        .btn-ag:hover { opacity: 0.85; color: #fff; }
+        .btn-ghost {
+            background: transparent; color: var(--ag-muted);
+            border: 1px solid var(--ag-border); padding: 6px 12px;
+            border-radius: 8px; font-size: 0.82rem; cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-ghost:hover { color: #fff; border-color: #fff; }
+        .btn-danger-ghost {
+            background: transparent; color: #dc3545;
+            border: 1px solid rgba(220,53,69,0.3); padding: 6px 12px;
+            border-radius: 8px; font-size: 0.82rem; cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-danger-ghost:hover { background: rgba(220,53,69,0.1); }
+
+        /* Form controls */
+        .ag-select {
+            background: #1a1a1a; color: #fff;
+            border: 1px solid var(--ag-border);
+            border-radius: 6px; padding: 5px 8px;
+            font-size: 0.82rem; cursor: pointer;
+        }
+        .ag-select:focus { outline: none; border-color: var(--ag-red); }
+        .form-ctrl {
+            background: #1a1a1a; color: #fff;
+            border: 1px solid var(--ag-border);
+            border-radius: 8px; padding: 8px 12px;
+            font-size: 0.9rem; width: 100%;
+        }
+        .form-ctrl:focus { outline: none; border-color: var(--ag-red); }
+        label { font-size: 0.85rem; color: var(--ag-muted); margin-bottom: 4px; display: block; }
+
+        /* Product image */
+        .prod-img {
+            width: 44px; height: 44px; border-radius: 8px;
+            object-fit: cover; border: 1px solid var(--ag-border);
+        }
+
+        /* Modal */
+        .modal-content {
+            background: #161616;
+            border: 1px solid var(--ag-border);
+            color: var(--ag-text);
+        }
+        .modal-header { border-bottom: 1px solid var(--ag-border); }
+        .modal-footer { border-top: 1px solid var(--ag-border); }
+        .btn-close { filter: invert(1); }
+
+        /* No data */
+        .empty-state {
+            text-align: center; padding: 40px;
+            color: var(--ag-muted);
+        }
+        .empty-state i { font-size: 2.5rem; margin-bottom: 12px; display: block; }
+    </style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+    <div class="sidebar-logo">
+        <h5><i class="bi bi-shield-fill-check"></i> Admin Panel</h5>
+        <small>Sushislamer</small>
+    </div>
+    <nav class="sidebar-nav">
+        <a href="#section-stats" class="nav-link-admin active" onclick="showSection('stats', this)">
+            <i class="bi bi-grid-1x2"></i> Tableau de bord
+        </a>
+        <a href="#section-users" class="nav-link-admin" onclick="showSection('users', this)">
+            <i class="bi bi-people"></i> Clients
+            <span class="ms-auto badge bg-secondary" th:text="${#lists.size(users)}">0</span>
+        </a>
+        <a href="#section-products" class="nav-link-admin" onclick="showSection('products', this)">
+            <i class="bi bi-box-seam"></i> Produits &amp; Stock
+            <span class="ms-auto badge bg-secondary" th:text="${#lists.size(products)}">0</span>
+        </a>
+        <a href="#section-orders" class="nav-link-admin" onclick="showSection('orders', this)">
+            <i class="bi bi-receipt"></i> Commandes
+            <span class="ms-auto badge bg-secondary" th:text="${#lists.size(orders)}">0</span>
+        </a>
+    </nav>
+    <div class="sidebar-footer">
+        <a th:href="@{/}"><i class="bi bi-arrow-left-circle"></i> Retour au site</a>
+    </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="main-content">
+
+    <!-- =================== DASHBOARD =================== -->
+    <div id="section-stats">
+        <div class="page-header">
+            <h1><i class="bi bi-grid-1x2 me-2"></i>Tableau de Bord</h1>
+            <span class="text-muted" style="font-size:0.85rem;">Bienvenue, Admin</span>
+        </div>
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <div class="stat-card">
+                    <div class="stat-icon" style="background:rgba(230,57,70,0.15);color:var(--ag-red);">
+                        <i class="bi bi-people"></i>
+                    </div>
+                    <div class="stat-value" th:text="${#lists.size(users)}">0</div>
+                    <div class="stat-label">Clients inscrits</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="stat-card">
+                    <div class="stat-icon" style="background:rgba(13,202,240,0.15);color:#0dcaf0;">
+                        <i class="bi bi-box-seam"></i>
+                    </div>
+                    <div class="stat-value" th:text="${#lists.size(products)}">0</div>
+                    <div class="stat-label">Produits au catalogue</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="stat-card">
+                    <div class="stat-icon" style="background:rgba(25,135,84,0.15);color:#198754;">
+                        <i class="bi bi-receipt"></i>
+                    </div>
+                    <div class="stat-value" th:text="${#lists.size(orders)}">0</div>
+                    <div class="stat-label">Commandes totales</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =================== CLIENTS =================== -->
+    <div id="section-users" style="display:none;">
+        <div class="page-header">
+            <h1><i class="bi bi-people me-2"></i>Gestion des Clients</h1>
+        </div>
+        <div class="ag-card">
+            <table class="ag-table" th:if="${not #lists.isEmpty(users)}">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Nom</th>
+                        <th>Email</th>
+                        <th>Rôle</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="u : ${users}">
+                        <td style="color:var(--ag-muted);" th:text="'#' + ${u.id}"></td>
+                        <td th:text="${u.firstName + ' ' + u.lastName}"></td>
+                        <td th:text="${u.email}"></td>
+                        <td>
+                            <span class="badge-status"
+                                  th:classappend="${u.role == 'ROLE_ADMIN'} ? 'badge-admin' : 'badge-user'"
+                                  th:text="${u.role == 'ROLE_ADMIN'} ? 'Admin' : 'Client'">
+                            </span>
+                        </td>
+                        <td>
+                            <form th:if="${u.email != 'admin@sushi.com'}"
+                                  th:action="@{/admin/users/delete/{id}(id=${u.id})}" method="post"
+                                  onsubmit="return confirm('Supprimer ce compte ?');">
+                                <button type="submit" class="btn-danger-ghost">
+                                    <i class="bi bi-trash"></i> Supprimer
+                                </button>
+                            </form>
+                            <span th:if="${u.email == 'admin@sushi.com'}" style="color:var(--ag-muted);font-size:0.8rem;">Protégé</span>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+            <div class="empty-state" th:if="${#lists.isEmpty(users)}">
+                <i class="bi bi-people"></i>
+                Aucun client inscrit.
+            </div>
+        </div>
+    </div>
+
+    <!-- =================== PRODUITS =================== -->
+    <div id="section-products" style="display:none;">
+        <div class="page-header">
+            <h1><i class="bi bi-box-seam me-2"></i>Produits &amp; Stock</h1>
+            <button class="btn-ag" data-bs-toggle="modal" data-bs-target="#productModal" onclick="resetModal()">
+                <i class="bi bi-plus-lg"></i> Ajouter
+            </button>
+        </div>
+        <div class="ag-card">
+            <table class="ag-table" th:if="${not #lists.isEmpty(products)}">
+                <thead>
+                    <tr>
+                        <th></th>
+                        <th>Nom</th>
+                        <th>Catégorie</th>
+                        <th>Prix</th>
+                        <th>Stock</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="p : ${products}">
+                        <td>
+                            <img class="prod-img" th:src="${p.imageUrl}" th:alt="${p.name}"
+                                 onerror="this.src='https://via.placeholder.com/44x44/111/888?text=?'">
+                        </td>
+                        <td>
+                            <span th:text="${p.name}" style="font-weight:500;"></span>
+                            <span th:if="${p.featured}" class="badge ms-1" style="background:rgba(255,193,7,0.15);color:#ffc107;font-size:0.7rem;">★ Vedette</span>
+                        </td>
+                        <td><span class="badge-status badge-user" th:text="${p.category}"></span></td>
+                        <td th:text="${#numbers.formatDecimal(p.price, 1, 2) + ' €'}" style="color:var(--ag-red);font-weight:600;"></td>
+                        <td>
+                            <span class="badge-status"
+                                  th:classappend="${p.stock > 10} ? 'badge-livree' : 'badge-annulee'"
+                                  th:text="${p.stock} + ' unités'">
+                            </span>
+                        </td>
+                        <td>
+                            <div style="display:flex;gap:8px;">
+                                <button class="btn-ghost edit-btn"
+                                        th:data-id="${p.id}" th:data-name="${p.name}"
+                                        th:data-desc="${p.description}" th:data-price="${p.price}"
+                                        th:data-img="${p.imageUrl}" th:data-cat="${p.category}"
+                                        th:data-stock="${p.stock}" th:data-feat="${p.featured}"
+                                        data-bs-toggle="modal" data-bs-target="#productModal">
+                                    <i class="bi bi-pencil"></i> Éditer
+                                </button>
+                                <form th:action="@{/admin/products/delete/{id}(id=${p.id})}" method="post"
+                                      onsubmit="return confirm('Supprimer ce produit ?');">
+                                    <button type="submit" class="btn-danger-ghost"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+            <div class="empty-state" th:if="${#lists.isEmpty(products)}">
+                <i class="bi bi-box-seam"></i>
+                Aucun produit dans le catalogue.
+            </div>
+        </div>
+    </div>
+
+    <!-- =================== COMMANDES =================== -->
+    <div id="section-orders" style="display:none;">
+        <div class="page-header">
+            <h1><i class="bi bi-receipt me-2"></i>Gestion des Commandes</h1>
+        </div>
+        <div class="ag-card">
+            <table class="ag-table" th:if="${not #lists.isEmpty(orders)}">
+                <thead>
+                    <tr>
+                        <th>Commande</th>
+                        <th>Client</th>
+                        <th>Date</th>
+                        <th>Total</th>
+                        <th>Statut</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="o : ${orders}">
+                        <td style="font-weight:600;color:var(--ag-red);" th:text="'#' + ${o.id}"></td>
+                        <td th:text="${o.user != null ? o.user.email : 'Compte supprimé'}"></td>
+                        <td th:text="${o.orderDate != null ? #temporals.format(o.orderDate, 'dd/MM/yy HH:mm') : '-'}"></td>
+                        <td th:text="${o.totalAmount != null ? #numbers.formatDecimal(o.totalAmount, 1, 2) + ' €' : '-'}" style="font-weight:600;"></td>
+                        <td>
+                            <span class="badge-status"
+                                  th:classappend="${o.status != null and o.status.name() == 'LIVREE'} ? 'badge-livree' :
+                                                  (${o.status != null and o.status.name() == 'ANNULEE'} ? 'badge-annulee' :
+                                                  (${o.status != null and o.status.name() == 'EN_PREPARATION'} ? 'badge-prep' : 'badge-attente'))"
+                                  th:text="${o.status != null ? o.status.name() : 'N/A'}">
+                            </span>
+                        </td>
+                        <td>
+                            <div style="display:flex;gap:8px;align-items:center;">
+                                <form th:action="@{/admin/orders/status/{id}(id=${o.id})}" method="post" style="display:flex;gap:6px;">
+                                    <select name="status" class="ag-select">
+                                        <option value="EN_ATTENTE"    th:selected="${o.status != null and o.status.name() == 'EN_ATTENTE'}">En attente</option>
+                                        <option value="EN_PREPARATION" th:selected="${o.status != null and o.status.name() == 'EN_PREPARATION'}">En préparation</option>
+                                        <option value="LIVREE"        th:selected="${o.status != null and o.status.name() == 'LIVREE'}">Livrée</option>
+                                        <option value="ANNULEE"       th:selected="${o.status != null and o.status.name() == 'ANNULEE'}">Annulée</option>
+                                    </select>
+                                    <button type="submit" class="btn-ag">OK</button>
+                                </form>
+                                <form th:action="@{/admin/orders/delete/{id}(id=${o.id})}" method="post"
+                                      onsubmit="return confirm('Supprimer cette commande ?');">
+                                    <button type="submit" class="btn-danger-ghost"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+            <div class="empty-state" th:if="${#lists.isEmpty(orders)}">
+                <i class="bi bi-receipt"></i>
+                Aucune commande pour l'instant.
+            </div>
+        </div>
+    </div>
+
+</div><!-- end main-content -->
+
+<!-- MODAL PRODUIT -->
+<div class="modal fade" id="productModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalTitle">Ajouter un Produit</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form th:action="@{/admin/products/save}" method="post" th:object="${newProduct}">
+                <div class="modal-body p-4">
+                    <input type="hidden" id="pId" name="id" th:field="*{id}">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label>Nom du Produit</label>
+                            <input type="text" class="form-ctrl" id="pName" name="name" th:field="*{name}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label>Catégorie</label>
+                            <select class="form-ctrl" id="pCat" name="category" th:field="*{category}">
+                                <option value="MAKI">Maki</option>
+                                <option value="NIGIRI">Nigiri</option>
+                                <option value="TEMAKI">Temaki</option>
+                                <option value="PLATEAU">Plateau</option>
+                                <option value="BOISSON">Boisson</option>
+                                <option value="DESSERT">Dessert</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label>Description</label>
+                            <textarea class="form-ctrl" id="pDesc" name="description" th:field="*{description}" rows="2"></textarea>
+                        </div>
+                        <div class="col-md-6">
+                            <label>Prix (€)</label>
+                            <input type="number" step="0.01" class="form-ctrl" id="pPrice" name="price" th:field="*{price}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label>Stock</label>
+                            <input type="number" class="form-ctrl" id="pStock" name="stock" th:field="*{stock}" value="100" required>
+                        </div>
+                        <div class="col-12">
+                            <label>URL Image</label>
+                            <input type="text" class="form-ctrl" id="pImg" name="imageUrl" th:field="*{imageUrl}">
+                        </div>
+                        <div class="col-12">
+                            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+                                <input type="checkbox" id="pFeat" name="featured" th:field="*{featured}">
+                                Produit mis en avant (page d'accueil)
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-ghost" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn-ag">Sauvegarder</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // Navigation between sections
+    const sections = ['stats', 'users', 'products', 'orders'];
+    function showSection(id, link) {
+        sections.forEach(s => {
+            const el = document.getElementById('section-' + s);
+            if (el) el.style.display = (s === id) ? 'block' : 'none';
+        });
+        document.querySelectorAll('.nav-link-admin').forEach(l => l.classList.remove('active'));
+        if (link) link.classList.add('active');
+        return false;
+    }
+
+    // Reset modal for new product
+    function resetModal() {
+        document.getElementById('modalTitle').innerText = 'Ajouter un Produit';
+        document.getElementById('pId').value = '';
+        document.getElementById('pName').value = '';
+        document.getElementById('pDesc').value = '';
+        document.getElementById('pPrice').value = '';
+        document.getElementById('pImg').value = '';
+        document.getElementById('pStock').value = '100';
+        document.getElementById('pFeat').checked = false;
+    }
+
+    // Pre-fill modal for editing
+    document.querySelectorAll('.edit-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            document.getElementById('modalTitle').innerText = 'Modifier le Produit';
+            document.getElementById('pId').value = this.dataset.id;
+            document.getElementById('pName').value = this.dataset.name;
+            document.getElementById('pDesc').value = this.dataset.desc;
+            document.getElementById('pPrice').value = this.dataset.price;
+            document.getElementById('pImg').value = this.dataset.img;
+            document.getElementById('pCat').value = this.dataset.cat;
+            document.getElementById('pStock').value = this.dataset.stock;
+            document.getElementById('pFeat').checked = this.dataset.feat === 'true';
+        });
+    });
+</script>
+</body>
+</html>
