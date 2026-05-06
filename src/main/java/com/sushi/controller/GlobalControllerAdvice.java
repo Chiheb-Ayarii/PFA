@@ -1,6 +1,7 @@
 package com.sushi.controller;
 
 import com.sushi.model.User;
+import com.sushi.service.CartService;
 import com.sushi.service.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
@@ -19,6 +20,9 @@ public class GlobalControllerAdvice {
     @Autowired
     private UserService userService;
 
+    @Autowired
+    private CartService cartService;
+
     @ModelAttribute
     public void addLoggedInUserToModel(Model model, Authentication authentication) {
         if (authentication != null && authentication.isAuthenticated() 
@@ -27,6 +31,7 @@ public class GlobalControllerAdvice {
             if (user != null) {
                 model.addAttribute("loggedInFirstName", user.getFirstName());
                 model.addAttribute("loggedInRole", user.getRole());
+                model.addAttribute("cartCount", cartService.getCartCount(user));
             }
         }
     }

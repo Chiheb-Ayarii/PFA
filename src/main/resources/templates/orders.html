@@ -23,16 +23,16 @@
         <h1 class="mb-5" style="font-family: 'Playfair Display', serif;">Mes Commandes</h1>
 
         <div th:if="${not #lists.isEmpty(orders)}">
-            <div class="card mb-4" th:each="order : ${orders}"
+            <div class="card mb-4 text-light" th:each="order : ${orders}"
                 style="background-color: var(--ag-gray); border: 1px solid var(--ag-border); border-radius: 12px; overflow: hidden;">
                 <div class="card-header d-flex justify-content-between align-items-center p-3"
                     style="background-color: rgba(0,0,0,0.2); border-bottom: 1px solid var(--ag-border);">
                     <div>
-                        <span class="text-muted small d-block">Commande passée le</span>
+                        <span class="text-white-50 small d-block">Commande passée le</span>
                         <strong th:text="${order.orderDate != null ? #temporals.format(order.orderDate, 'dd/MM/yyyy HH:mm') : 'Date inconnue'}">Date</strong>
                     </div>
                     <div class="text-end">
-                        <span class="text-muted small d-block">Total</span>
+                        <span class="text-white-50 small d-block">Total</span>
                         <strong style="color: var(--ag-red);"
                             th:text="${#numbers.formatDecimal(order.totalAmount, 1, 2)} + ' €'">Total</strong>
                     </div>
@@ -48,20 +48,20 @@
                         <div class="col-8">
                             <span th:text="${item.quantity} + 'x ' + ${item.productName}"></span>
                         </div>
-                        <div class="col-4 text-end text-muted">
+                        <div class="col-4 text-end text-light">
                             <span th:text="${#numbers.formatDecimal(item.subtotal, 1, 2)} + ' €'"></span>
                         </div>
                     </div>
                     <hr style="border-color: var(--ag-border);">
-                    <div class="small text-muted">
-                        <strong>Adresse de livraison : </strong> <span th:text="${order.deliveryAddress}"></span>
+                    <div class="small text-white-50">
+                        <strong class="text-light">Adresse de livraison : </strong> <span class="text-light" th:text="${order.deliveryAddress}"></span>
                     </div>
                 </div>
             </div>
         </div>
 
         <div class="text-center py-5" th:if="${#lists.isEmpty(orders)}">
-            <h3 class="mb-4 text-muted">Vous n'avez pas encore passé de commande.</h3>
+            <h3 class="mb-4 text-light">Vous n'avez pas encore passé de commande.</h3>
             <a th:href="@{/menu}" class="btn btn-ag">Voir le menu</a>
         </div>
 

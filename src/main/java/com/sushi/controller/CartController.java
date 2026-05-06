@@ -41,7 +41,6 @@ public class CartController {
                 
         model.addAttribute("cartItems", cartItems);
         model.addAttribute("cartTotal", total);
-        model.addAttribute("cartCount", cartService.getCartCount(user));
         
         return "cart";
     }

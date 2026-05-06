@@ -1,9 +1,6 @@
 package com.sushi.controller;
 
-import com.sushi.model.User;
-import com.sushi.service.CartService;
 import com.sushi.service.ProductService;
-import com.sushi.service.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
@@ -20,12 +17,6 @@ public class ProductController {
     @Autowired
     private ProductService productService;
 
-    @Autowired
-    private UserService userService;
-
-    @Autowired
-    private CartService cartService;
-
     @GetMapping("/menu")
     public String menu(@RequestParam(required = false) String category, Model model, Authentication authentication) {
         if (category != null && !category.isEmpty()) {
@@ -35,11 +26,6 @@ public class ProductController {
         }
         
         model.addAttribute("category", category);
-        
-        if (authentication != null && authentication.isAuthenticated() && !authentication.getName().equals("anonymousUser")) {
-            User user = userService.findByEmail(authentication.getName());
-            model.addAttribute("cartCount", cartService.getCartCount(user));
-        }
         
         return "menu";
     }

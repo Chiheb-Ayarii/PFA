@@ -1,7 +1,6 @@
 package com.sushi.controller;
 
 import com.sushi.model.User;
-import com.sushi.service.CartService;
 import com.sushi.service.OrderService;
 import com.sushi.service.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,14 +25,10 @@ public class OrderController {
     @Autowired
     private UserService userService;
 
-    @Autowired
-    private CartService cartService;
-
     @GetMapping
     public String listOrders(Model model, Authentication authentication) {
         User user = userService.findByEmail(authentication.getName());
         model.addAttribute("orders", orderService.getUserOrders(user));
-        model.addAttribute("cartCount", cartService.getCartCount(user));
         return "orders";
     }
 

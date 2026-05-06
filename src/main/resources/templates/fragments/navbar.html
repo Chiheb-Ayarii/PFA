@@ -50,24 +50,18 @@
                         <a class="nav-link dropdown-toggle text-light" href="#" id="navbarDropdown" role="button"
                             data-bs-toggle="dropdown"
                             style="display:flex; align-items:center; gap:6px;">
-                            <!-- Icône admin ou utilisateur -->
-                            <span th:if="${loggedInRole == 'ROLE_ADMIN'}" title="Administrateur"
-                                  style="font-size:1em;">👑</span>
+                            <span th:if="${loggedInRole == 'ROLE_ADMIN'}" title="Administrateur">👑</span>
                             <i th:if="${loggedInRole != 'ROLE_ADMIN'}" class="bi bi-person-circle"></i>
-                            <!-- Prénom de l'utilisateur connecté -->
                             <span th:text="${loggedInFirstName != null ? loggedInFirstName : 'Mon Compte'}">Mon Compte</span>
                         </a>
                         <ul class="dropdown-menu dropdown-menu-end"
                             style="background-color: var(--ag-gray); border: 1px solid var(--ag-border);">
                             <li><a class="dropdown-item text-light" th:href="@{/profile}">Profil</a></li>
                             <li><a class="dropdown-item text-light" th:href="@{/orders}">Commandes</a></li>
-                            <li>
-                                <hr class="dropdown-divider" style="border-color: var(--ag-border);">
-                            </li>
+                            <li><hr class="dropdown-divider" style="border-color: var(--ag-border);"></li>
                             <li>
                                 <form th:action="@{/logout}" method="post">
-                                    <button type="submit" class="dropdown-item"
-                                        style="color: var(--ag-red);">Déconnexion</button>
+                                    <button type="submit" class="dropdown-item" style="color: var(--ag-red);">Déconnexion</button>
                                 </form>
                             </li>
                         </ul>
@@ -75,127 +69,63 @@
                 </ul>
             </div>
         </div>
-    </nav>
 
-    <!-- Chatbot Interface -->
-    <div id="chatbot-button" onclick="toggleChat()" style="position: fixed; bottom: 20px; right: 20px; background: var(--ag-red, #e63946); color: white; border-radius: 50%; width: 60px; height: 60px; display: flex; justify-content: center; align-items: center; cursor: pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.3); z-index: 1000; font-size: 24px; transition: transform 0.3s ease;">
-        💬
-    </div>
+        <!-- Chatbot Interface (Intégré dans le fragment nav pour garantir son affichage) -->
+        <div id="chatbot-button" onclick="toggleChat()" style="position: fixed; bottom: 20px; right: 20px; background: var(--ag-red); color: white; border-radius: 50%; width: 60px; height: 60px; display: flex; justify-content: center; align-items: center; cursor: pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.3); z-index: 1000; font-size: 24px;">
+            💬
+        </div>
 
-    <div id="chatbot-window" style="display: none; position: fixed; bottom: 90px; right: 20px; width: 320px; height: 450px; background: var(--ag-black, #1a1a1a); border-radius: 12px; box-shadow: 0 5px 25px rgba(0,0,0,0.5); flex-direction: column; z-index: 1000; overflow: hidden; border: 1px solid var(--ag-border, #333);">
-            <div style="background: var(--ag-red, #e63946); color: white; padding: 15px; font-weight: bold; font-family: 'Playfair Display', serif; display: flex; justify-content: space-between; align-items: center;">
+        <div id="chatbot-window" style="display: none; position: fixed; bottom: 90px; right: 20px; width: 320px; height: 450px; background: var(--ag-black); border-radius: 12px; box-shadow: 0 5px 25px rgba(0,0,0,0.5); flex-direction: column; z-index: 1000; overflow: hidden; border: 1px solid var(--ag-border);">
+            <div style="background: var(--ag-red); color: white; padding: 15px; font-weight: bold; display: flex; justify-content: space-between; align-items: center;">
                 <span>Sushi Assistant 🍣</span>
-                <span onclick="toggleChat()" style="cursor: pointer; font-size: 18px; padding: 0 5px;">✖</span>
+                <span onclick="toggleChat()" style="cursor: pointer; font-size: 18px;">✖</span>
             </div>
-            
-            <div id="chat-messages" style="flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; background: var(--ag-gray, #242424);">
-                <div style="background: #333; color: white; padding: 10px 15px; border-radius: 15px; border-top-left-radius: 2px; align-self: flex-start; max-width: 85%; font-size: 0.95em;">
+            <div id="chat-messages" style="flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; background: var(--ag-gray);">
+                <div style="background: #333; color: white; padding: 10px 15px; border-radius: 15px; align-self: flex-start; max-width: 85%; font-size: 0.95em;">
                     Bonjour ! Je suis l'assistant de Sushislamer. Comment puis-je vous aider aujourd'hui ?
                 </div>
             </div>
-            
-            <div style="padding: 12px; border-top: 1px solid var(--ag-border, #333); display: flex; background: var(--ag-black, #1a1a1a); gap: 8px;">
-                <input type="text" id="chat-input" placeholder="Tapez votre message..." style="flex: 1; padding: 10px 12px; border: 1px solid var(--ag-border, #555); border-radius: 20px; background: var(--ag-gray, #2a2a2a); color: white; outline: none; font-size: 0.95em;" onkeypress="handleKeyPress(event)">
-                <button onclick="sendMessage()" style="padding: 0 15px; background: var(--ag-red, #e63946); color: white; border: none; border-radius: 20px; cursor: pointer; font-weight: bold; transition: opacity 0.2s;">Envoyer</button>
+            <div style="padding: 12px; border-top: 1px solid var(--ag-border); display: flex; background: var(--ag-black); gap: 8px;">
+                <input type="text" id="chat-input" placeholder="Message..." style="flex: 1; padding: 10px; border-radius: 20px; background: var(--ag-gray); color: white; border: 1px solid var(--ag-border);" onkeypress="if(event.key==='Enter') sendMessage()">
+                <button onclick="sendMessage()" style="padding: 0 15px; background: var(--ag-red); color: white; border: none; border-radius: 20px; cursor: pointer;">Envoyer</button>
             </div>
         </div>
 
         <script>
-            // Ajouter un effet de hover sur le bouton
-            document.getElementById('chatbot-button').addEventListener('mouseover', function() {
-                this.style.transform = 'scale(1.1)';
-            });
-            document.getElementById('chatbot-button').addEventListener('mouseout', function() {
-                this.style.transform = 'scale(1)';
-            });
-
             function toggleChat() {
-                const chatWindow = document.getElementById('chatbot-window');
-                if (chatWindow.style.display === 'none') {
-                    chatWindow.style.display = 'flex';
-                    document.getElementById('chat-input').focus();
-                } else {
-                    chatWindow.style.display = 'none';
-                }
-            }
-
-            function handleKeyPress(e) {
-                if (e.key === 'Enter') sendMessage();
+                const win = document.getElementById('chatbot-window');
+                win.style.display = win.style.display === 'none' ? 'flex' : 'none';
+                if(win.style.display === 'flex') document.getElementById('chat-input').focus();
             }
 
             async function sendMessage() {
                 const input = document.getElementById('chat-input');
-                const message = input.value.trim();
-                if (!message) return;
-
-                // Afficher le message utilisateur
-                appendMessage(message, 'user');
+                const msg = input.value.trim();
+                if(!msg) return;
+                appendMsg(msg, 'user');
                 input.value = '';
-
-                // Afficher l'indicateur de frappe
-                const typingId = showTypingIndicator();
-
                 try {
-                    // Utilisation de l'endpoint que vous aviez déjà dans ChatbotController
-                    const response = await fetch('/api/chatbot/message', {
+                    const res = await fetch('/api/chatbot/message', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ message: message })
+                        body: JSON.stringify({ message: msg })
                     });
-                    
-                    removeTypingIndicator(typingId);
-
-                    if (response.ok) {
-                        const data = await response.json();
-                        if (data.success) {
-                            appendMessage(data.message, 'bot');
-                        } else {
-                            appendMessage("Erreur: " + data.error, 'bot');
-                        }
-                    } else {
-                        appendMessage("Désolé, une erreur de connexion est survenue.", 'bot');
-                    }
-                } catch (error) {
-                    removeTypingIndicator(typingId);
-                    appendMessage("Impossible de joindre le serveur.", 'bot');
-                }
+                    const data = await res.json();
+                    appendMsg(data.message, 'bot');
+                } catch (e) { appendMsg("Erreur de connexion.", 'bot'); }
             }
 
-            function appendMessage(text, sender) {
-                const messagesDiv = document.getElementById('chat-messages');
-                const messageElement = document.createElement('div');
-                
-                if (sender === 'user') {
-                    messageElement.style = "background: var(--ag-red, #e63946); color: white; padding: 10px 15px; border-radius: 15px; border-bottom-right-radius: 2px; align-self: flex-end; max-width: 85%; font-size: 0.95em;";
-                } else {
-                    messageElement.style = "background: #333; color: white; padding: 10px 15px; border-radius: 15px; border-top-left-radius: 2px; align-self: flex-start; max-width: 85%; font-size: 0.95em; white-space: pre-wrap;";
-                }
-                
-                messageElement.textContent = text;
-                messagesDiv.appendChild(messageElement);
-                messagesDiv.scrollTop = messagesDiv.scrollHeight;
-            }
-
-            function showTypingIndicator() {
-                const messagesDiv = document.getElementById('chat-messages');
-                const typingElement = document.createElement('div');
-                const id = 'typing-' + Date.now();
-                typingElement.id = id;
-                typingElement.style = "background: #333; color: #aaa; padding: 10px 15px; border-radius: 15px; border-top-left-radius: 2px; align-self: flex-start; max-width: 85%; font-size: 0.9em; font-style: italic;";
-                typingElement.textContent = "Le sushi chef écrit...";
-                
-                messagesDiv.appendChild(typingElement);
-                messagesDiv.scrollTop = messagesDiv.scrollHeight;
-                return id;
-            }
-
-            function removeTypingIndicator(id) {
-                const element = document.getElementById(id);
-                if (element) {
-                    element.remove();
-                }
+            function appendMsg(text, sender) {
+                const div = document.getElementById('chat-messages');
+                const el = document.createElement('div');
+                el.style = sender === 'user' ? 
+                    "background: var(--ag-red); color: white; padding: 10px 15px; border-radius: 15px; align-self: flex-end; max-width: 85%;" : 
+                    "background: #333; color: white; padding: 10px 15px; border-radius: 15px; align-self: flex-start; max-width: 85%;";
+                el.textContent = text;
+                div.appendChild(el);
+                div.scrollTop = div.scrollHeight;
             }
         </script>
+    </nav>
 </body>
-
 </html>

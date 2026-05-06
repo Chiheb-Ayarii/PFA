@@ -1,7 +1,7 @@
 package com.sushi.controller;
 
 import com.sushi.model.User;
-import com.sushi.service.CartService;
+
 import com.sushi.service.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
@@ -23,14 +23,10 @@ public class ProfileController {
     @Autowired
     private UserService userService;
 
-    @Autowired
-    private CartService cartService;
-
     @GetMapping
     public String viewProfile(Model model, Authentication authentication) {
         User user = userService.findByEmail(authentication.getName());
         model.addAttribute("user", user);
-        model.addAttribute("cartCount", cartService.getCartCount(user));
         return "profile";
     }
 

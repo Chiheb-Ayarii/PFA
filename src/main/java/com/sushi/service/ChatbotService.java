@@ -17,8 +17,17 @@ import java.util.Map;
 @Service
 public class ChatbotService {
 
-    @Value("${gemini.api.key:}") // On lira la clé depuis application.properties
+    @Value("${gemini.api.key:}")
     private String geminiApiKey;
+
+    @Value("${openrouter.api.key:}")
+    private String openRouterApiKey;
+
+    @Value("${openrouter.model:google/gemini-2.0-flash-lite-preview-02-05:free}")
+    private String openRouterModel;
+
+    @Value("${chatbot.primary-provider:gemini}")
+    private String primaryProvider;
 
     @Autowired
     private ProductService productService;
@@ -28,11 +37,47 @@ public class ChatbotService {
 
     public String getChatbotResponse(String userMessage) {
         try {
-            return getGeminiResponse(userMessage);
+            if ("openrouter".equalsIgnoreCase(primaryProvider)) {
+                return getOpenRouterResponse(userMessage);
+            } else {
+                return getGeminiResponse(userMessage);
+            }
         } catch (Exception e) {
-            System.err.println("Erreur Chatbot: " + e.getMessage());
-            return "Désolé, je suis en pause pour le moment. Veuillez vérifier que votre clé API gratuite est bien configurée ! 🍣";
+            System.err.println("Erreur Chatbot (" + primaryProvider + "): " + e.getMessage());
+            // Fallback simple vers Gemini si OpenRouter échoue
+            if ("openrouter".equalsIgnoreCase(primaryProvider) && geminiApiKey != null && !geminiApiKey.isEmpty()) {
+                try { return getGeminiResponse(userMessage); } catch (Exception ex) { }
+            }
+            return "Désolé, je suis en pause pour le moment. Veuillez vérifier la configuration de l'API ! 🍣";
         }
+    }
+
+    private String getOpenRouterResponse(String userMessage) throws Exception {
+        if (openRouterApiKey == null || openRouterApiKey.trim().isEmpty()) {
+            throw new Exception("La clé API OpenRouter n'est pas configurée.");
+        }
+
+        String url = "https://openrouter.ai/api/v1/chat/completions";
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        headers.set("Authorization", "Bearer " + openRouterApiKey);
+        headers.set("HTTP-Referer", "http://localhost:8080");
+        headers.set("X-Title", "Sushislamer");
+
+        String context = getSystemPrompt();
+
+        Map<String, Object> body = new HashMap<>();
+        body.put("model", openRouterModel);
+        body.put("messages", java.util.List.of(
+            Map.of("role", "system", "content", context),
+            Map.of("role", "user", "content", userMessage)
+        ));
+
+        HttpEntity<String> request = new HttpEntity<>(objectMapper.writeValueAsString(body), headers);
+        String response = restTemplate.postForObject(url, request, String.class);
+        JsonNode jsonNode = objectMapper.readTree(response);
+        return jsonNode.get("choices").get(0).get("message").get("content").asText();
     }
 
     private String getGeminiResponse(String userMessage) throws Exception {
@@ -40,49 +85,32 @@ public class ChatbotService {
             throw new Exception("La clé API Gemini n'est pas configurée.");
         }
 
-        // URL de l'API Gemini 2.5 Flash
         String url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + geminiApiKey;
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
 
-        // Récupérer le menu dynamiquement
-        StringBuilder menuInfo = new StringBuilder("\n\nVoici le menu actuel du restaurant :\n");
+        String systemInstruction = getSystemPrompt();
+        
+        Map<String, Object> body = new HashMap<>();
+        body.put("system_instruction", Map.of("parts", java.util.List.of(Map.of("text", systemInstruction))));
+        body.put("contents", java.util.List.of(Map.of("parts", java.util.List.of(Map.of("text", userMessage)))));
+
+        HttpEntity<String> request = new HttpEntity<>(objectMapper.writeValueAsString(body), headers);
+        String response = restTemplate.postForObject(url, request, String.class);
+        JsonNode jsonNode = objectMapper.readTree(response);
+        return jsonNode.get("candidates").get(0).get("content").get("parts").get(0).get("text").asText();
+    }
+
+    private String getSystemPrompt() {
+        StringBuilder menuInfo = new StringBuilder("\n\nMenu actuel :\n");
         for (Product p : productService.getAllProducts()) {
             menuInfo.append("- ").append(p.getName()).append(" (").append(p.getCategory()).append(") : ")
                     .append(p.getPrice()).append("€ - ").append(p.getDescription()).append("\n");
         }
 
-        // Construction du payload pour Gemini
-        String systemInstruction = "Tu es un assistant pour un restaurant de sushi e-commerce appelé 'Sushislamer'. " +
-            "Sois amical, très court dans tes réponses, et réponds toujours en français. " +
-            "Utilise les informations du menu ci-dessous pour recommander des plats ou donner les prix si l'utilisateur le demande. Ne dis pas explicitement que je t'ai donné ce menu.\n" + menuInfo.toString();
-        
-        Map<String, Object> body = new HashMap<>();
-        
-        // Instructions système (le rôle du bot)
-        body.put("system_instruction", Map.of(
-            "parts", java.util.List.of(Map.of("text", systemInstruction))
-        ));
-
-        // Message de l'utilisateur
-        body.put("contents", java.util.List.of(
-            Map.of("parts", java.util.List.of(Map.of("text", userMessage)))
-        ));
-
-        HttpEntity<String> request = new HttpEntity<>(objectMapper.writeValueAsString(body), headers);
-
-        try {
-            String response = restTemplate.postForObject(url, request, String.class);
-            JsonNode jsonNode = objectMapper.readTree(response);
-            
-            // Extraction de la réponse: jsonNode.candidates[0].content.parts[0].text
-            return jsonNode.get("candidates").get(0)
-                           .get("content").get("parts").get(0)
-                           .get("text").asText();
-        } catch (Exception e) {
-            System.out.println("Erreur API: " + e.getMessage());
-            throw e;
-        }
+        return "Tu es un assistant pour un restaurant de sushi e-commerce appelé 'Sushislamer'. " +
+               "Sois amical, réponds en français de manière concise. " +
+               "Utilise ce menu pour recommander des plats :\n" + menuInfo.toString();
     }
 }
